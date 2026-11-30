@@ -13,6 +13,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/data"
 	"github.com/grafana/infinity-libs/lib/go/jsonframer"
 	"github.com/grafana/infinity-libs/lib/go/transformations"
+	"github.com/tidwall/gjson"
 )
 
 func isBackendQuery(query models.Query) bool {
@@ -227,10 +228,48 @@ func GetFrameForURLSourcesWithPostProcessing(ctx context.Context, pCtx *backend.
 		if query.Parser == models.InfinityParserJQBackend {
 			framerType = jsonframer.FramerTypeJQ
 		}
-		cursor, err = jsonframer.GetRootData(string(body), query.PageParamCursorFieldExtractionPath, framerType)
+		cursor, err = extractCursor(string(body), query.PageParamCursorFieldExtractionPath, framerType)
 		if err != nil {
 			return frame, cursor, backend.PluginError(errors.New("error while extracting the cursor value"))
 		}
 	}
 	return frame, cursor, nil
+}
+
+// extractCursor returns the cursor as the raw value to send with the next request.
+// GetRootData JSON-encodes JQ and JSONata results, so a single string or number
+// is unwrapped, and an empty or null result ends the pagination.
+func extractCursor(body string, path string, framerType jsonframer.FramerType) (string, error) {
+	if framerType == jsonframer.FramerTypeGJSON {
+		if r := gjson.Get(body, path); r.Exists() {
+			return r.String(), nil
+		}
+	}
+	out, err := jsonframer.GetRootData(body, path, framerType)
+	if err != nil {
+		return "", err
+	}
+	decoder := json.NewDecoder(strings.NewReader(out))
+	decoder.UseNumber()
+	var value any
+	if err := decoder.Decode(&value); err != nil {
+		return out, nil
+	}
+	if list, ok := value.([]any); ok {
+		switch len(list) {
+		case 0:
+			return "", nil
+		case 1:
+			value = list[0]
+		}
+	}
+	switch v := value.(type) {
+	case nil:
+		return "", nil
+	case string:
+		return v, nil
+	case json.Number:
+		return v.String(), nil
+	}
+	return out, nil
 }
