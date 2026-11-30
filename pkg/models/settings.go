@@ -120,6 +120,8 @@ type InfinitySettings struct {
 	ProxyUserName               string
 	ProxyUserPassword           string
 	AllowedHosts                []string
+	AllowedHeaderValues         []AllowedHeaderValues
+	AllowedPaths                []string
 	ReferenceData               []RefData
 	CustomHealthCheckEnabled    bool
 	CustomHealthCheckUrl        string
@@ -139,6 +141,12 @@ type InfinitySettings struct {
 }
 
 func (s *InfinitySettings) Validate() error {
+	if err := ValidateAllowedHeaderValuesConfig(s.AllowedHeaderValues); err != nil {
+		return err
+	}
+	if err := ValidateAllowedPathsConfig(s.AllowedPaths); err != nil {
+		return err
+	}
 	if (s.BasicAuthEnabled || s.AuthenticationMethod == AuthenticationMethodBasic || s.AuthenticationMethod == AuthenticationMethodDigestAuth) && s.Password == "" {
 		return ErrInvalidConfigPassword
 	}
@@ -299,6 +307,8 @@ type InfinitySettingsJson struct {
 	AllowDangerousHTTPMethods   bool           `json:"allowDangerousHTTPMethods,omitempty"`
 	// Security
 	AllowedHosts           []string                   `json:"allowedHosts,omitempty"`
+	AllowedHeaderValues    []AllowedHeaderValues      `json:"allowedHeaderValues,omitempty"`
+	AllowedPaths           []string                   `json:"allowedPaths,omitempty"`
 	UnsecuredQueryHandling UnsecuredQueryHandlingMode `json:"unsecuredQueryHandling,omitempty"`
 	KeepCookies            []string                   `json:"keepCookies,omitempty"`
 }
@@ -356,6 +366,12 @@ func LoadSettings(ctx context.Context, config backend.DataSourceInstanceSettings
 		}
 		if len(infJson.AllowedHosts) > 0 {
 			settings.AllowedHosts = infJson.AllowedHosts
+		}
+		if len(infJson.AllowedHeaderValues) > 0 {
+			settings.AllowedHeaderValues = infJson.AllowedHeaderValues
+		}
+		if len(infJson.AllowedPaths) > 0 {
+			settings.AllowedPaths = infJson.AllowedPaths
 		}
 		if len(infJson.KeepCookies) > 0 {
 			settings.KeepCookies = infJson.KeepCookies
