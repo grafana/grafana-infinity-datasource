@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/grafana/grafana-infinity-datasource/pkg/models"
+	"github.com/grafana/infinity-libs/lib/go/jsonframer"
 	"github.com/stretchr/testify/require"
 )
 
@@ -266,4 +267,35 @@ func TestApplyPaginationItemToQuery(t *testing.T) {
 			}
 		})
 	})
+}
+
+func TestExtractCursor(t *testing.T) {
+	body := `{"next":"AQAAAA==","link":"https://example.com/items?page=2&$skiptoken=AQAAAA%3D%3D","count":42,"empty":"","none":null}`
+	tests := []struct {
+		name       string
+		path       string
+		framerType jsonframer.FramerType
+		want       string
+	}{
+		{name: "gjson string", path: "next", framerType: jsonframer.FramerTypeGJSON, want: "AQAAAA=="},
+		{name: "gjson number", path: "count", framerType: jsonframer.FramerTypeGJSON, want: "42"},
+		{name: "gjson empty string", path: "empty", framerType: jsonframer.FramerTypeGJSON, want: ""},
+		{name: "jq string", path: ".next", framerType: jsonframer.FramerTypeJQ, want: "AQAAAA=="},
+		{name: "jq number", path: ".count", framerType: jsonframer.FramerTypeJQ, want: "42"},
+		{name: "jq token captured from a link", path: `.link | capture("skiptoken=(?<t>[^&]+)").t | gsub("%3D"; "=")`, framerType: jsonframer.FramerTypeJQ, want: "AQAAAA=="},
+		{name: "jq empty string", path: ".empty", framerType: jsonframer.FramerTypeJQ, want: ""},
+		{name: "jq null", path: ".none", framerType: jsonframer.FramerTypeJQ, want: ""},
+		{name: "jq no output", path: "empty", framerType: jsonframer.FramerTypeJQ, want: ""},
+		{name: "jsonata token taken from a link", path: `$replace($substringAfter(link, 'skiptoken='), '%3D', '=')`, framerType: jsonframer.FramerTypeGJSON, want: "AQAAAA=="},
+		{name: "jsonata number", path: `count + 1`, framerType: jsonframer.FramerTypeGJSON, want: "43"},
+		{name: "jsonata empty string", path: `$string(empty)`, framerType: jsonframer.FramerTypeGJSON, want: ""},
+		{name: "jsonata null", path: `$lookup($, "none")`, framerType: jsonframer.FramerTypeGJSON, want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := extractCursor(body, tt.path, tt.framerType)
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
 }
