@@ -21,6 +21,27 @@
               "type": "boolean",
               "default": false
             },
+            "allowedHeaderValues": {
+              "description": "Restrict the values a query or dashboard may set for specific headers (e.g. Accept). Header names and values are case-insensitive; '*' matches any characters. Wrap a value in slashes (e.g. /application\\/(json|xml)/) or prefix it with 'regex:' to use a regex that must match the whole value. Headers without a rule are not checked.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
             "allowedHosts": {
               "description": "List of allowed host names. Enter the base URL names. ex: https://example.com",
               "type": "array",
@@ -28,6 +49,13 @@
                 "type": "string"
               },
               "x-dsconfig-depends-on": "jsonData_authMethod != 'none' \u0026\u0026 jsonData_authMethod != 'azureBlob'"
+            },
+            "allowedPaths": {
+              "description": "Restrict the URL paths queries may request. The path is percent-decoded and must match an entry entirely (case-sensitive); '*' matches any characters including '/'. Prefix an entry with 'regex:' to use a regex. Paths with '.' or '..' segments are always rejected. Empty allows any path.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "apiKeyKey": {
               "description": "api key key",
