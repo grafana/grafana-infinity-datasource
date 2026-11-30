@@ -116,6 +116,14 @@ func (client *Client) req(ctx context.Context, pCtx *backend.PluginContext, url 
 		logger.Debug("url is not in the allowed list. make sure to match the base URL with the settings", "url", req.URL.String())
 		return nil, http.StatusUnauthorized, 0, backend.DownstreamError(models.ErrInvalidConfigHostNotAllowed)
 	}
+	if err := models.ValidateRequestPath(req.URL, settings.AllowedPaths); err != nil {
+		logger.Debug("url path is not in the allowed list", "error", err.Error())
+		return nil, http.StatusForbidden, 0, backend.DownstreamError(err)
+	}
+	if err := models.ValidateQueryHeaderValues(query.URLOptions.Headers, settings.AllowedHeaderValues); err != nil {
+		logger.Debug("query header value is not in the allowed list", "error", err.Error())
+		return nil, http.StatusForbidden, 0, backend.DownstreamError(err)
+	}
 	logger.Debug("requesting URL", "host", req.URL.Hostname(), "url_path", req.URL.Path, "method", req.Method, "type", query.Type)
 	res, err := client.HttpClient.Do(req)
 	duration = time.Since(startTime)
