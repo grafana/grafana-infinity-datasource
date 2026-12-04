@@ -267,3 +267,21 @@ func TestApplyPaginationItemToQuery(t *testing.T) {
 		})
 	})
 }
+
+func TestApplyPaginationItemToQueryPreservesTemplate(t *testing.T) {
+	const placeholder = "${__pagination.region}"
+	options := func(value string) models.URLOptions {
+		return models.URLOptions{
+			Headers:  []models.URLOptionKeyValuePair{{Key: "X-Region", Value: value}},
+			Params:   []models.URLOptionKeyValuePair{{Key: "region", Value: value}},
+			BodyForm: []models.URLOptionKeyValuePair{{Key: "region", Value: value}},
+		}
+	}
+	template := models.Query{URLOptions: options(placeholder)}
+	north := ApplyPaginationItemToQuery(template, models.PaginationParamTypeReplace, "region", "north")
+	south := ApplyPaginationItemToQuery(template, models.PaginationParamTypeReplace, "region", "south")
+
+	require.Equal(t, options("north"), north.URLOptions)
+	require.Equal(t, options("south"), south.URLOptions)
+	require.Equal(t, options(placeholder), template.URLOptions)
+}
