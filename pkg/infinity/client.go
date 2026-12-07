@@ -123,7 +123,7 @@ func (client *Client) req(ctx context.Context, pCtx *backend.PluginContext, url 
 	safeHost := sanitizeForLog(req.URL.Hostname())
 	safePath := sanitizeForLog(req.URL.Path)
 	safeMethod := sanitizeForLog(req.Method)
-	safeType := sanitizeForLog(query.Type)
+	safeType := sanitizeForLog(string(query.Type))
 	safeURLArg := sanitizeForLog(url)
 	if !CanAllowURL(req.URL.String(), settings.AllowedHosts) {
 		logger.Debug("url is not in the allowed list. make sure to match the base URL with the settings", "url", safeReqURL)
