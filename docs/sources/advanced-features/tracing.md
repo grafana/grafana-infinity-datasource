@@ -60,8 +60,14 @@ Your data must include the following fields for trace visualization:
 |-------|------|-------------|
 | `statusCode` | Number | Status code (0 = unset, 1 = OK, 2 = error) |
 | `statusMessage` | String | Status message or error description |
-| `tags` | Object | Key-value pairs for span metadata |
+| `tags` | Object or array | Key-value pairs for span metadata, either an object or a list of `{ "key": ..., "value": ... }` entries |
+| `serviceTags` | Object or array | Key-value pairs that describe the service, in the same shape as `tags` |
 | `logs` | Array | Log entries associated with the span |
+| `references` | Array | Links to other spans |
+| `stackTraces` | Array | Stack traces recorded for the span |
+| `warnings` | Array | Warnings recorded for the span |
+
+Nested columns can come from any parser. When a value is a JSON array or object, the Traces format hands it to the panel as structured data. An object given as `tags` or `serviceTags` is turned into a list of key and value entries, sorted by key.
 
 ## Create a trace query
 

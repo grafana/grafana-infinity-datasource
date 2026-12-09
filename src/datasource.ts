@@ -6,6 +6,7 @@ import { applyGroq } from '@/app/GROQProvider';
 import { InfinityProvider } from '@/app/InfinityProvider';
 import { SeriesProvider } from '@/app/SeriesProvider';
 import { applyUQL } from '@/app/UQLProvider';
+import { applyTraceFieldTypes } from '@/app/traceFields';
 import { getUpdatedDataRequest, interpolateVariablesInQueries } from '@/app/queryUtils';
 import { InfinityVariableSupport } from '@/app/variablesQuery';
 import { AnnotationsEditor } from '@/editors/annotation.editor';
@@ -101,6 +102,7 @@ export class Datasource extends DataSourceWithBackend<InfinityQuery, InfinityOpt
                   frame.meta.preferredVisualisationType = 'logs';
                 }
                 if (target.format === 'trace') {
+                  frame.fields = applyTraceFieldTypes(frame).fields;
                   frame.meta.preferredVisualisationType = 'trace';
                 }
                 if (error || (responseCodeFromServer && responseCodeFromServer >= 400)) {
