@@ -20,6 +20,6 @@ jobs:
         uses: grafana/shared-workflows/actions/create-github-app-token@46f48da11e78ebdba7a8747ae456b11062fac83e # create-github-app-token/v0.3.1
         with:
           github_app: grafana-oss-big-tent
-      - uses: grafana/plugin-actions/create-plugin-update@b82357e85d512c678416146ca4e9f8672bd108da #create-plugin-update/v2.0.2
+      - uses: grafana/plugin-actions/create-plugin-update@58ed8758fdb0985cbfd1720a9c193031798bb340 # create-plugin-update/v3.0.0
         with:
           token: ${{ steps.get-github-token.outputs.token }}
