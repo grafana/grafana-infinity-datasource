@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/grafana/grafana-infinity-datasource/pkg/models"
@@ -115,7 +116,7 @@ func ApplyPaginationItemToQuery(query models.Query, fieldType models.PaginationP
 	case models.PaginationParamTypeHeader:
 		query.URLOptions.Headers = append(query.URLOptions.Headers, field)
 	case models.PaginationParamTypeBodyData:
-		query.URLOptions.BodyForm = append(query.URLOptions.BodyForm, field)
+		query.URLOptions.BodyForm = append(slices.Clip(query.URLOptions.BodyForm), field)
 	case models.PaginationParamTypeReplace:
 		fieldNameUpdated := fmt.Sprintf(`${__pagination.%s}`, fieldName)
 		query.URL = strings.ReplaceAll(query.URL, fieldNameUpdated, field.Value)
