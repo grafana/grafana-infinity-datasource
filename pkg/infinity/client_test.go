@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -392,3 +393,59 @@ const (
 	mockJSONDomain = "https://gist.githubusercontent.com"
 	mockJSONURL    = "/yesoreyeram/655a362eed0f51be24e16d3f1127a31d/raw/7b5dac1fe0a5d5ce47c9251117f73ade363b7ca8/users.json"
 )
+
+func TestInfinityClient_AllowedHeaderValues(t *testing.T) {
+	var hits int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"accept":"` + r.Header.Get("Accept") + `"}`))
+	}))
+	defer server.Close()
+	settings := models.InfinitySettings{
+		AllowedHeaderValues: []models.AllowedHeaderValues{{Name: "Accept", Values: []string{"application/json", "application/vnd.example.*"}}},
+	}
+	client := &infinity.Client{Settings: settings, HttpClient: server.Client()}
+	run := func(headers []models.URLOptionKeyValuePair) (any, error) {
+		query := models.Query{URL: server.URL, Type: models.QueryTypeJSON, URLOptions: models.URLOptions{Method: http.MethodGet, Headers: headers}}
+		o, _, _, err := client.GetResults(context.Background(), &backend.PluginContext{}, query, nil)
+		return o, err
+	}
+
+	t.Run("plugin default accept header is not validated", func(t *testing.T) {
+		_, err := run(nil)
+		require.NoError(t, err)
+	})
+	t.Run("allowed query header value is sent", func(t *testing.T) {
+		o, err := run([]models.URLOptionKeyValuePair{{Key: "Accept", Value: "application/vnd.example.v2+json"}})
+		require.NoError(t, err)
+		assert.Equal(t, map[string]any{"accept": "application/vnd.example.v2+json"}, o)
+	})
+	t.Run("disallowed query header value is rejected before the request", func(t *testing.T) {
+		before := hits
+		_, err := run([]models.URLOptionKeyValuePair{{Key: "accept", Value: "text/html"}})
+		require.ErrorIs(t, err, models.ErrHeaderValueNotAllowed)
+		assert.Equal(t, before, hits)
+	})
+}
+
+func TestInfinityClient_AllowedPaths(t *testing.T) {
+	var hits int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}))
+	defer server.Close()
+	client := &infinity.Client{Settings: models.InfinitySettings{AllowedPaths: []string{"/api/reports/*"}}, HttpClient: server.Client()}
+	run := func(path string) error {
+		query := models.Query{URL: server.URL + path, Type: models.QueryTypeJSON, URLOptions: models.URLOptions{Method: http.MethodGet}}
+		_, _, _, err := client.GetResults(context.Background(), &backend.PluginContext{}, query, nil)
+		return err
+	}
+	require.NoError(t, run("/api/reports/daily"))
+	before := hits
+	require.ErrorIs(t, run("/admin"), models.ErrPathNotAllowed)
+	require.ErrorIs(t, run("/api/reports/../../admin"), models.ErrPathNotAllowed)
+	assert.Equal(t, before, hits, "blocked requests must not reach the server")
+}
