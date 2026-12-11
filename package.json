@@ -140,7 +140,7 @@
     "dompurify": "3.5.0",
     "fast-xml-parser": "5.12.0",
     "handlebars": "4.7.10",
-    "jsonata": "1.8.9",
+    "jsonata": "2.3.2",
     "moment": "2.31.0",
     "postcss-selector-parser": "7.2.1",
     "smol-toml": "1.9.1",
