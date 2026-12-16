@@ -4,11 +4,12 @@ import { InlineFormLabel, Input, LegacyForms, LinkButton, RadioButtonGroup, Stac
 import React from 'react';
 import { Components } from '@/selectors';
 import { SecureFieldsEditor } from '@/components/config/SecureFieldsEditor';
-import type { InfinityOptions, InfinitySecureOptions, OAuth2Props, OAuth2Type } from '@/types';
+import type { InfinityOptions, InfinitySecureOptions, LoginBodyFormat, OAuth2Props, OAuth2Type } from '@/types';
 
 const oAuthTypes: Array<SelectableValue<OAuth2Type>> = [
   { value: 'client_credentials', label: 'Client Credentials' },
   { value: 'jwt', label: 'JWT' },
+  { value: 'login_token', label: 'Login endpoint' },
   { value: 'others', label: 'Others' },
 ];
 
@@ -110,6 +111,96 @@ export const OAuthInputsEditor = (props: DataSourcePluginOptionsEditorProps<Infi
               title="Endpoint params"
               hideTile={true}
               label="Endpoint param"
+              labelWidth={10}
+              secureFieldName="oauth2EndPointParamsName"
+              secureFieldValue="oauth2EndPointParamsValue"
+            />
+          </div>
+          <TokenCustomization options={options} onOptionsChange={onOptionsChange} />
+        </>
+      )}
+      {oauth2.oauth2_type === 'login_token' && (
+        <>
+          <div className="gf-form">
+            <InlineFormLabel
+              width={10}
+              tooltip="Use this for APIs whose login call does not return a standard OAuth2 token response. For example, a login that answers with just the token as a JSON string. The token is cached and reused, and a request that gets a 401 triggers one new login."
+            >
+              Login URL
+            </InlineFormLabel>
+            <Input onChange={(v) => onOAuth2PropsChange('token_url', v.currentTarget.value)} value={oauth2.token_url} width={30} placeholder={'Login URL'} />
+          </div>
+          <div className="gf-form">
+            <InlineFormLabel width={10} tooltip="How the client id and client secret are sent to the login URL.">
+              Body format
+            </InlineFormLabel>
+            <RadioButtonGroup<LoginBodyFormat>
+              options={[
+                { value: 'json', label: 'JSON' },
+                { value: 'form', label: 'Form' },
+              ]}
+              onChange={(v) => onOAuth2PropsChange('loginBodyFormat', v)}
+              value={oauth2.loginBodyFormat || 'json'}
+            ></RadioButtonGroup>
+          </div>
+          <div className="gf-form">
+            <InlineFormLabel width={10}>Client ID</InlineFormLabel>
+            <Input onChange={(v) => onOAuth2PropsChange('client_id', v.currentTarget.value)} value={oauth2.client_id} width={30} placeholder={'Client ID'} />
+          </div>
+          <div className="gf-form">
+            <LegacyForms.SecretFormField
+              labelWidth={10}
+              inputWidth={15}
+              required
+              value={secureJsonData.oauth2ClientSecret || ''}
+              isConfigured={(secureJsonFields && secureJsonFields.oauth2ClientSecret) as boolean}
+              onReset={onResetClientSecret}
+              onChange={onUpdateDatasourceSecureJsonDataOption(props, 'oauth2ClientSecret')}
+              label="Client Secret"
+              aria-label="client secret"
+              placeholder="Client secret"
+            />
+          </div>
+          <div className="gf-form">
+            <InlineFormLabel width={10} tooltip="Name of the field that carries the client id in the login request. Defaults to client_id.">
+              Client ID field
+            </InlineFormLabel>
+            <Input onChange={(v) => onOAuth2PropsChange('loginClientIdField', v.currentTarget.value)} value={oauth2.loginClientIdField} width={30} placeholder={'client_id'} />
+          </div>
+          <div className="gf-form">
+            <InlineFormLabel width={10} tooltip="Name of the field that carries the client secret in the login request. Defaults to client_secret.">
+              Client secret field
+            </InlineFormLabel>
+            <Input onChange={(v) => onOAuth2PropsChange('loginClientSecretField', v.currentTarget.value)} value={oauth2.loginClientSecretField} width={30} placeholder={'client_secret'} />
+          </div>
+          <div className="gf-form">
+            <InlineFormLabel
+              width={10}
+              tooltip="Where to find the token in the login response, as a dot separated path such as data.token or items.0.token. Leave empty when the response is the token itself (a JSON string or plain text) or a standard object with an access_token field."
+            >
+              Token path
+            </InlineFormLabel>
+            <Input onChange={(v) => onOAuth2PropsChange('loginTokenPath', v.currentTarget.value)} value={oauth2.loginTokenPath} width={30} placeholder={'(optional) data.token'} />
+          </div>
+          <div className="gf-form">
+            <InlineFormLabel width={10} tooltip="How long to reuse the token before logging in again, used when the login response has no expires_in. Defaults to 3600 seconds.">
+              Token lifetime (s)
+            </InlineFormLabel>
+            <Input
+              type="number"
+              onChange={(v) => onOAuth2PropsChange('loginTokenTtlSeconds', v.currentTarget.value === '' ? undefined : Number(v.currentTarget.value))}
+              value={oauth2.loginTokenTtlSeconds ?? ''}
+              width={30}
+              placeholder={'3600'}
+            />
+          </div>
+          <div className="gf-form">
+            <SecureFieldsEditor
+              dataSourceConfig={options}
+              onChange={onOptionsChange}
+              title="Extra login body fields"
+              hideTile={true}
+              label="Login field"
               labelWidth={10}
               secureFieldName="oauth2EndPointParamsName"
               secureFieldValue="oauth2EndPointParamsValue"

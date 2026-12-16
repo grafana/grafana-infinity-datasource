@@ -96,6 +96,7 @@ The Infinity data source supports the following authentication methods:
 - [OAuth passthrough](#oauth-passthrough)
 - [OAuth 2.0 client credentials](#oauth-20-client-credentials)
 - [OAuth 2.0 JWT](#oauth-20-jwt)
+- [OAuth 2.0 login endpoint](#oauth-20-login-endpoint)
 - [Azure authentication](#azure-authentication)
 - [Azure Blob storage](#azure-blob-storage)
 - [AWS authentication](#aws-authentication)
@@ -184,6 +185,10 @@ OAuth 2.0 JWT authentication requires the following settings:
 | **Scopes**                  | Optional. A comma-separated list of requested permission scopes.                        |
 
 OAuth 2.0 JWT authentication also supports token customization. Refer to [OAuth2 Custom Tokens](/docs/plugins/yesoreyeram-infinity-datasource/latest/advanced-features/oauth2-custom-tokens/) for details.
+
+#### OAuth 2.0 login endpoint
+
+Use the **Login endpoint** grant type for APIs whose login call returns a token in a non-standard format, such as a bare JSON string. For the settings and an example, refer to [OAuth2 login endpoint](/docs/plugins/yesoreyeram-infinity-datasource/latest/advanced-features/oauth2-login-endpoint/).
 
 #### Azure authentication
 

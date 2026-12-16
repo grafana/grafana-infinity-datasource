@@ -468,6 +468,7 @@
                     "values": [
                         "client_credentials",
                         "jwt",
+                        "login_token",
                         "others"
                     ]
                 }
@@ -482,6 +483,10 @@
                     {
                         "label": "JWT",
                         "value": "jwt"
+                    },
+                    {
+                        "label": "Login endpoint",
+                        "value": "login_token"
                     },
                     {
                         "label": "Others",
@@ -583,8 +588,8 @@
             "valueType": "string",
             "target": "jsonData",
             "role": "auth.oauth2.clientId",
-            "dependsOn": "jsonData_authMethod == 'oauth2' && jsonData_oauth2Type == 'client_credentials'",
-            "requiredWhen": "jsonData_authMethod == 'oauth2' && jsonData_oauth2Type == 'client_credentials'",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'login_token')",
+            "requiredWhen": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'login_token')",
             "ui": {
                 "component": "input",
                 "placeholder": "Client ID"
@@ -597,8 +602,8 @@
             "valueType": "string",
             "target": "secureJsonData",
             "role": "auth.oauth2.clientSecret",
-            "dependsOn": "jsonData_authMethod == 'oauth2' && jsonData_oauth2Type == 'client_credentials'",
-            "requiredWhen": "jsonData_authMethod == 'oauth2' && jsonData_oauth2Type == 'client_credentials'",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'login_token')",
+            "requiredWhen": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'login_token')",
             "ui": {
                 "component": "input",
                 "placeholder": "Client secret"
@@ -612,11 +617,100 @@
             "valueType": "string",
             "target": "jsonData",
             "role": "auth.oauth2.tokenUrl",
-            "dependsOn": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt')",
-            "requiredWhen": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt')",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt' || jsonData_oauth2Type == 'login_token')",
+            "requiredWhen": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt' || jsonData_oauth2Type == 'login_token')",
             "ui": {
                 "component": "input",
                 "placeholder": "Token URL"
+            }
+        },
+        {
+            "id": "jsonData_oauth2LoginBodyFormat",
+            "key": "loginBodyFormat",
+            "section": "oauth2",
+            "label": "Login body format",
+            "description": "How the client id and client secret are sent to the login endpoint. JSON suits most APIs that use a custom login call; form sends application/x-www-form-urlencoded.",
+            "valueType": "string",
+            "target": "jsonData",
+            "defaultValue": "json",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && jsonData_oauth2Type == 'login_token'",
+            "validations": [
+                {
+                    "type": "allowedValues",
+                    "values": [
+                        "json",
+                        "form"
+                    ]
+                }
+            ],
+            "ui": {
+                "component": "radio",
+                "options": [
+                    {
+                        "label": "JSON",
+                        "value": "json"
+                    },
+                    {
+                        "label": "Form",
+                        "value": "form"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "jsonData_oauth2LoginClientIdField",
+            "key": "loginClientIdField",
+            "section": "oauth2",
+            "label": "Client ID field name",
+            "description": "Name of the field that carries the client id in the login request. Defaults to client_id.",
+            "valueType": "string",
+            "target": "jsonData",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && jsonData_oauth2Type == 'login_token'",
+            "ui": {
+                "component": "input",
+                "placeholder": "client_id"
+            }
+        },
+        {
+            "id": "jsonData_oauth2LoginClientSecretField",
+            "key": "loginClientSecretField",
+            "section": "oauth2",
+            "label": "Client secret field name",
+            "description": "Name of the field that carries the client secret in the login request. Defaults to client_secret.",
+            "valueType": "string",
+            "target": "jsonData",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && jsonData_oauth2Type == 'login_token'",
+            "ui": {
+                "component": "input",
+                "placeholder": "client_secret"
+            }
+        },
+        {
+            "id": "jsonData_oauth2LoginTokenPath",
+            "key": "loginTokenPath",
+            "section": "oauth2",
+            "label": "Token path",
+            "description": "Where to find the token in the login response, as a dot separated path such as data.token or items.0.token. Leave empty when the response is the token itself (a JSON string or plain text) or a standard object with an access_token field.",
+            "valueType": "string",
+            "target": "jsonData",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && jsonData_oauth2Type == 'login_token'",
+            "ui": {
+                "component": "input",
+                "placeholder": "(optional) data.token"
+            }
+        },
+        {
+            "id": "jsonData_oauth2LoginTokenTtlSeconds",
+            "key": "loginTokenTtlSeconds",
+            "section": "oauth2",
+            "label": "Token lifetime (seconds)",
+            "description": "How long to reuse the token before logging in again. Used when the login response has no expires_in. Defaults to 3600. A request that gets a 401 also triggers one new login.",
+            "valueType": "number",
+            "target": "jsonData",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && jsonData_oauth2Type == 'login_token'",
+            "ui": {
+                "component": "input",
+                "placeholder": "3600"
             }
         },
         {
@@ -643,7 +737,7 @@
             "description": "OAuth2 endpoint params",
             "valueType": "array",
             "target": "jsonData",
-            "dependsOn": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials')",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'login_token')",
             "item": {
                 "valueType": "object",
                 "fields": [
@@ -751,7 +845,7 @@
             "description": "Once the token retrieved, the same will be sent to subsequent request's header with the key \"Authorization\". If the API require different key, provide the key here. Defaults to Authorization",
             "valueType": "string",
             "target": "jsonData",
-            "dependsOn": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt')",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt' || jsonData_oauth2Type == 'login_token')",
             "ui": {
                 "component": "input",
                 "placeholder": "Authorization"
@@ -765,7 +859,7 @@
             "description": "Token Template allows you to customize the token value using the template. This will be Authorization header value. String ${__oauth2.access_token} will be replaced with actual access token",
             "valueType": "string",
             "target": "jsonData",
-            "dependsOn": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt')",
+            "dependsOn": "jsonData_authMethod == 'oauth2' && (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt' || jsonData_oauth2Type == 'login_token')",
             "ui": {
                 "component": "input",
                 "placeholder": "Bearer ${__oauth2.access_token}"
@@ -1416,6 +1510,11 @@
                 "jsonData_oauth2ClientId",
                 "secureJsonData_oauth2ClientSecret",
                 "jsonData_oauth2TokenUrl",
+                "jsonData_oauth2LoginBodyFormat",
+                "jsonData_oauth2LoginClientIdField",
+                "jsonData_oauth2LoginClientSecretField",
+                "jsonData_oauth2LoginTokenPath",
+                "jsonData_oauth2LoginTokenTtlSeconds",
                 "jsonData_oauth2Scopes",
                 "jsonData_oauth2AuthHeader",
                 "jsonData_oauth2TokenTemplate",
@@ -1587,7 +1686,7 @@
     ],
     "instructions": [
         {
-            "msg": "Supports no auth (none), basic auth (basicAuth), bearer token (bearerToken), API key value pair (apiKey), digest auth (digestAuth), forward oauth (oauthPassThru), oauth2 (oauth2), AWS (aws), Azure Blob (azureBlob) — ask which. But never ask for credentials themselves. Those should be entered in the UI",
+            "msg": "Supports no auth (none), basic auth (basicAuth), bearer token (bearerToken), API key value pair (apiKey), digest auth (digestAuth), forward oauth (oauthPassThru), oauth2 (oauth2, including a login endpoint mode for APIs whose login call returns a bare token), AWS (aws), Azure Blob (azureBlob) — ask which. But never ask for credentials themselves. Those should be entered in the UI",
             "tags": [
                 "llm"
             ]
