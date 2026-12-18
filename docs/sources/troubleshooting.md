@@ -47,6 +47,7 @@ An entry matches only when it's a prefix of the final URL, including the scheme,
 | A **Base URL** changes the final request URL | When a base URL is set, the allowed hosts entry must be a prefix of the combined base URL and query URL, not just the query URL. Verify the entry matches the full URL that Infinity sends, or remove the base URL if you don't need it. |
 | A trailing slash or path narrows the match | An entry acts as a path prefix, so `https://api.example.com/v1` blocks a request to `https://api.example.com/v2`. Use the host root, for example `https://api.example.com`, unless you intend to restrict specific paths. |
 | The health check passes but queries still fail | The custom health check URL and query URLs are validated independently. A passing health check doesn't confirm that a specific query URL is allowed. Confirm that the exact host of your query URL is in the **Allowed hosts** list. |
+| The API redirects to another host | Infinity checks every redirect against the **Allowed hosts** list before following it. Add the redirect target to **Allowed hosts**, or query the final URL directly. |
 
 To add or correct an allowed host:
 
@@ -63,9 +64,9 @@ Allowed hosts are required when authentication, custom headers, TLS certificates
 
 **Error message:** "query URL does not match the data source's base URL"
 
-**Cause:** The data source has a **Base URL**, and the final request URL resolves to a different scheme, host, or port than the Base URL.
+**Cause:** The data source has a **Base URL**, and the final request URL resolves to a different scheme, host, or port than the Base URL. This also applies to redirects: a redirect to a different origin fails with this error.
 
-**Solution:** Use a relative query URL such as `/users`, or an absolute URL with the same scheme, host, and port as the base URL. To query a different host, use a separate data source instance. Allowed hosts doesn't override the base URL.
+**Solution:** Use a relative query URL such as `/users`, or an absolute URL with the same scheme, host, and port as the base URL. To query a different host, including one that the API redirects to, use a separate data source instance. Allowed hosts doesn't override the base URL.
 
 ### Connection timeout
 

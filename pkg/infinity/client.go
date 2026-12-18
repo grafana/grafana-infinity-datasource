@@ -29,6 +29,12 @@ type Client struct {
 	IsMock          bool
 }
 
+func sanitizeForLog(value string) string {
+	value = strings.ReplaceAll(value, "\n", "")
+	value = strings.ReplaceAll(value, "\r", "")
+	return value
+}
+
 func NewClient(ctx context.Context, settings models.InfinitySettings) (client *Client, err error) {
 	logger := backend.Logger.FromContext(ctx)
 	_, span := tracing.DefaultTracer().Start(ctx, "NewClient")
@@ -52,6 +58,7 @@ func NewClient(ctx context.Context, settings models.InfinitySettings) (client *C
 		Settings:   settings,
 		HttpClient: httpClient,
 	}
+	httpClient.CheckRedirect = getCheckRedirect(settings)
 	if settings.AuthenticationMethod == models.AuthenticationMethodAzureBlob {
 		cred, err := azblob.NewSharedKeyCredential(settings.AzureBlobAccountName, settings.AzureBlobAccountKey)
 		if err != nil {
@@ -112,14 +119,20 @@ func (client *Client) req(ctx context.Context, pCtx *backend.PluginContext, url 
 		return nil, http.StatusInternalServerError, 0, backend.DownstreamError(errors.New("error preparing request. invalid request constructed"))
 	}
 	startTime := time.Now()
+	safeReqURL := sanitizeForLog(req.URL.String())
+	safeHost := sanitizeForLog(req.URL.Hostname())
+	safePath := sanitizeForLog(req.URL.Path)
+	safeMethod := sanitizeForLog(req.Method)
+	safeType := sanitizeForLog(string(query.Type))
+	safeURLArg := sanitizeForLog(url)
 	if !CanAllowURL(req.URL.String(), settings.AllowedHosts) {
-		logger.Debug("url is not in the allowed list. make sure to match the base URL with the settings", "url", req.URL.String())
+		logger.Debug("url is not in the allowed list. make sure to match the base URL with the settings", "url", safeReqURL)
 		return nil, http.StatusUnauthorized, 0, backend.DownstreamError(models.ErrInvalidConfigHostNotAllowed)
 	}
-	logger.Debug("requesting URL", "host", req.URL.Hostname(), "url_path", req.URL.Path, "method", req.Method, "type", query.Type)
+	logger.Debug("requesting URL", "host", safeHost, "url_path", safePath, "method", safeMethod, "type", safeType)
 	res, err := client.HttpClient.Do(req)
 	duration = time.Since(startTime)
-	logger.Debug("received response", "host", req.URL.Hostname(), "url_path", req.URL.Path, "method", req.Method, "type", query.Type, "duration_ms", duration.Milliseconds())
+	logger.Debug("received response", "host", safeHost, "url_path", safePath, "method", safeMethod, "type", safeType, "duration_ms", duration.Milliseconds())
 	if res != nil {
 		defer func() {
 			if err := res.Body.Close(); err != nil {
@@ -128,18 +141,22 @@ func (client *Client) req(ctx context.Context, pCtx *backend.PluginContext, url 
 		}()
 	}
 	if err != nil {
+		if errors.Is(err, models.ErrInvalidConfigHostNotAllowed) || errors.Is(err, models.ErrQueryURLNotAllowedByBaseURL) {
+			logger.Debug("redirect blocked", "host", safeHost, "url_path", safePath, "error", err.Error())
+			return nil, http.StatusUnauthorized, duration, backend.DownstreamError(err)
+		}
 		if res != nil {
-			logger.Debug("error getting response from server", "url", url, "method", req.Method, "error", err.Error(), "status code", res.StatusCode)
+			logger.Debug("error getting response from server", "url", safeURLArg, "method", safeMethod, "error", err.Error(), "status code", res.StatusCode)
 			// Infinity can query anything and users are responsible for ensuring that endpoint/auth is correct
 			// therefore any incoming error is considered downstream
-			return nil, res.StatusCode, duration, backend.DownstreamError(fmt.Errorf("error getting response from %s", url))
+			return nil, res.StatusCode, duration, backend.DownstreamError(fmt.Errorf("error getting response from %s", safeURLArg))
 		}
 		if errors.Is(err, context.Canceled) {
-			logger.Debug("request cancelled", "url", url, "method", req.Method)
+			logger.Debug("request cancelled", "url", safeURLArg, "method", safeMethod)
 			return nil, http.StatusInternalServerError, duration, backend.DownstreamError(err)
 		}
-		logger.Debug("error getting response from server. no response received", "url", url, "error", err.Error())
-		return nil, http.StatusInternalServerError, duration, backend.DownstreamError(fmt.Errorf("error getting response from url %s. no response received. Error: %w", url, err))
+		logger.Debug("error getting response from server. no response received", "url", safeURLArg, "error", err.Error())
+		return nil, http.StatusInternalServerError, duration, backend.DownstreamError(fmt.Errorf("error getting response from url %s. no response received. Error: %w", safeURLArg, err))
 	}
 	if res == nil {
 		logger.Debug("invalid response from server and also no error", "url", url, "method", req.Method)
@@ -248,6 +265,30 @@ func CanParseAsJSON(queryType models.QueryType, responseHeaders http.Header) boo
 		}
 	}
 	return false
+}
+
+// maxRedirects matches the net/http default policy
+const maxRedirects = 10
+
+// getCheckRedirect returns a redirect policy that applies the Allowed hosts and Base URL
+// restrictions to every hop, so a redirect cannot reach a host the initial request couldn't.
+// The check runs before the next request is sent, so no credentials are attached to a blocked hop.
+func getCheckRedirect(settings models.InfinitySettings) func(*http.Request, []*http.Request) error {
+	return func(req *http.Request, via []*http.Request) error {
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("stopped after %d redirects", maxRedirects)
+		}
+		if !CanAllowURL(req.URL.String(), settings.AllowedHosts) {
+			return models.ErrInvalidConfigHostNotAllowed
+		}
+		if settings.URL != "" {
+			baseURL, err := url.Parse(models.FixMissingURLSchema(settings.URL))
+			if err != nil || !SameOrigin(req.URL, baseURL) {
+				return models.ErrQueryURLNotAllowedByBaseURL
+			}
+		}
+		return nil
+	}
 }
 
 func CanAllowURL(urlString string, allowedUrls []string) bool {

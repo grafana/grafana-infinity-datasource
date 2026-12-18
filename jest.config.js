@@ -6,6 +6,12 @@ const originalConfig = require('./.config/jest.config');
 module.exports = {
   // Jest configuration provided by Grafana scaffolding
   ...originalConfig,
+  // d3-color 3.1.1 ships only .mjs. The scaffolded transform matches
+  // .js/.ts, so Jest tries to load that file as CommonJS when Node cannot require() ESM.
+  transform: {
+    ...originalConfig.transform,
+    '^.+\\.mjs$': originalConfig.transform['^.+\\.(t|j)sx?$'],
+  },
   transformIgnorePatterns: originalConfig.transformIgnorePatterns.map((pattern) => (pattern.startsWith('node_modules') ? `../../${pattern}` : pattern)),
   moduleNameMapper: {
     ...originalConfig.moduleNameMapper,
