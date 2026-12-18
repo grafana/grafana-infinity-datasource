@@ -118,6 +118,7 @@ func ApplyTraceMeta(ctx context.Context, frame *data.Frame, query models.Query) 
 		frame.Meta = &data.FrameMeta{}
 	}
 	if query.Format == "trace" {
+		applyTraceFieldTypes(frame)
 		frame.Meta.PreferredVisualization = data.VisTypeTrace
 	}
 	return frame
