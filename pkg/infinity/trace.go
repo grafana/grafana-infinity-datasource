@@ -3,6 +3,7 @@ package infinity
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"sort"
 
 	"github.com/grafana/grafana-plugin-sdk-go/data"
@@ -79,23 +80,33 @@ func parseTraceJSON(text string, keyValue bool) (*json.RawMessage, bool) {
 	if trimmed[0] != '[' && trimmed[0] != '{' {
 		return nil, false
 	}
+	// Numbers are kept as json.Number so integers above 2^53, such as
+	// nanosecond timestamps and 64-bit ids, are not rounded through float64.
+	decoder := json.NewDecoder(bytes.NewReader(trimmed))
+	decoder.UseNumber()
 	var parsed any
-	if err := json.Unmarshal(trimmed, &parsed); err != nil {
+	if err := decoder.Decode(&parsed); err != nil {
 		return nil, false
 	}
-	if object, isObject := parsed.(map[string]any); isObject && keyValue {
-		keys := make([]string, 0, len(object))
-		for key := range object {
-			keys = append(keys, key)
-		}
-		sort.Strings(keys)
-		pairs := make([]map[string]any, 0, len(keys))
-		for _, key := range keys {
-			pairs = append(pairs, map[string]any{"key": key, "value": object[key]})
-		}
-		parsed = pairs
+	if _, err := decoder.Token(); err != io.EOF {
+		return nil, false
 	}
-	encoded, err := json.Marshal(parsed)
+	object, isObject := parsed.(map[string]any)
+	if !isObject || !keyValue {
+		// Nothing to reshape, so pass the original text through unchanged.
+		raw := json.RawMessage(bytes.Clone(trimmed))
+		return &raw, true
+	}
+	keys := make([]string, 0, len(object))
+	for key := range object {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	pairs := make([]map[string]any, 0, len(keys))
+	for _, key := range keys {
+		pairs = append(pairs, map[string]any{"key": key, "value": object[key]})
+	}
+	encoded, err := json.Marshal(pairs)
 	if err != nil {
 		return nil, false
 	}

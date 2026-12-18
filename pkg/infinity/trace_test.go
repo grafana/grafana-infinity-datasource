@@ -91,3 +91,23 @@ func TestApplyTraceMetaIgnoresOtherFormats(t *testing.T) {
 	require.Equal(t, data.FieldTypeNullableString, fieldNamed(t, frame, "tags").Type())
 	require.NotEqual(t, data.VisTypeTrace, frame.Meta.PreferredVisualization)
 }
+
+func TestParseTraceJSONKeepsLargeIntegersExact(t *testing.T) {
+	t.Run("arrays pass through unchanged", func(t *testing.T) {
+		text := `[{"timestamp":1704067200123456789,"fields":[{"key":"id","value":9223372036854775807}]}]`
+		raw, ok := parseTraceJSON(text, false)
+		require.True(t, ok)
+		require.JSONEq(t, text, string(*raw))
+		require.Contains(t, string(*raw), "1704067200123456789")
+		require.Contains(t, string(*raw), "9223372036854775807")
+	})
+	t.Run("tag objects keep large values when turned into pairs", func(t *testing.T) {
+		raw, ok := parseTraceJSON(`{"trace.id":9007199254740993,"zone":"a"}`, true)
+		require.True(t, ok)
+		require.Equal(t, `[{"key":"trace.id","value":9007199254740993},{"key":"zone","value":"a"}]`, string(*raw))
+	})
+	t.Run("trailing data is rejected", func(t *testing.T) {
+		_, ok := parseTraceJSON(`[1] x`, false)
+		require.False(t, ok)
+	})
+}
