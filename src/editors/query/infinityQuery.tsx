@@ -17,6 +17,7 @@ import { isDataQuery } from '@/app/utils';
 import { Datasource } from '@/datasource';
 import { PaginationEditor } from '@/editors/query/query.pagination';
 import { TransformationsEditor } from '@/editors/query/query.transformations';
+import { TensorustFeed } from '@/editors/query/TensorustFeed';
 import { QueryWarning } from '@/editors/query/query.warning';
 import type { PanelData } from '@grafana/data';
 import type { EditorMode, InfinityQuery } from '@/types';
@@ -75,6 +76,7 @@ export const InfinityQueryEditor = (props: InfinityEditorProps) => {
           onShowHelp={() => setShowHelp(!showHelp)}
           datasource={datasource}
         />
+        {mode === 'standard' && <TensorustFeed query={query} onChange={onChange} onRunQuery={onRunQuery} />}
         {query.type === 'series' && <SeriesEditor {...{ query, onChange }} />}
         {isDataQuery(query) && query.source !== 'inline' && showUrlOptions && <URLEditor {...{ mode, query, onChange, onRunQuery }} />}
         {isDataQuery(query) && query.source === 'azure-blob' && <AzureBlobEditor query={query} onChange={onChange} />}

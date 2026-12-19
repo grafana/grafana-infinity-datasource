@@ -37,6 +37,16 @@ To fetch data from a publicly accessible JSON API endpoint, enter the URL in the
 
 When the API returns an array at the root level, no additional configuration is required. The plugin automatically detects the fields.
 
+## Monitor a Tensorust public feed
+
+In a new **JSON** table query, select **URL** and **GET**. Paste a public Tensorust feed URL such as `https://tools.tensorust.com/research-feeds/instagram-posts?target=nasa`.
+Use a data source without credentials that permits this host. Existing data source restrictions still apply.
+
+- **Load post metrics** or **Load job listings** runs the feed in JSON format and selects the public items. Disclosed pay stays text so currency and salary ranges are preserved.
+- **Load sample status** returns a single row with the source observation time, visible item count, and truncation flag. Use it to distinguish a small result from a capped sample, even if there are no item rows.
+
+The actions appear only before you configure columns or a root selector. The query uses the backend parser. Each dashboard refresh sends the public search fields and a static Grafana source label to Tensorust. Samples normally refresh every 15 minutes. The observation time can be older than the dashboard refresh.
+
 ## Access nested properties
 
 When your data is nested within a property, use the **Root selector** field to specify the path to the data array.
