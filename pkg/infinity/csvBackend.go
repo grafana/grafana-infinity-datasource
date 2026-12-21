@@ -17,7 +17,7 @@ func GetCSVBackendResponse(ctx context.Context, responseString string, query mod
 	defer span.End()
 	frame := GetDummyFrame(query)
 	columns := []gframer.ColumnSelector{}
-	for _, c := range query.Columns {
+	for _, c := range selectedColumns(query.Columns) {
 		columns = append(columns, gframer.ColumnSelector{
 			Selector:   c.Selector,
 			Alias:      c.Text,

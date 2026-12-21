@@ -16,7 +16,7 @@ func GetXMLBackendResponse(ctx context.Context, inputString string, query models
 	defer span.End()
 	frame := GetDummyFrame(query)
 	columns := []jsonframer.ColumnSelector{}
-	for _, c := range query.Columns {
+	for _, c := range selectedColumns(query.Columns) {
 		columns = append(columns, jsonframer.ColumnSelector{
 			Selector:   c.Selector,
 			Alias:      c.Text,
