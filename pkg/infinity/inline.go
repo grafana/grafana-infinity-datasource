@@ -34,7 +34,7 @@ func GetFrameForInlineSources(ctx context.Context, query models.Query) (*data.Fr
 		return PostProcessFrame(ctx, frame, query)
 	case models.QueryTypeJSON, models.QueryTypeGraphQL:
 		columns := []jsonframer.ColumnSelector{}
-		for _, c := range query.Columns {
+		for _, c := range selectedColumns(query.Columns) {
 			columns = append(columns, jsonframer.ColumnSelector{
 				Selector:   c.Selector,
 				Alias:      c.Text,

@@ -25,7 +25,7 @@ func GetJSONBackendResponse(ctx context.Context, urlResponseObject any, query mo
 		return frame, backend.PluginError(fmt.Errorf("error parsing json root data"))
 	}
 	columns := []jsonframer.ColumnSelector{}
-	for _, c := range query.Columns {
+	for _, c := range selectedColumns(query.Columns) {
 		columns = append(columns, jsonframer.ColumnSelector{
 			Selector:   c.Selector,
 			Alias:      c.Text,
