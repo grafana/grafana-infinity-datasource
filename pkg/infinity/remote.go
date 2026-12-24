@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/grafana/grafana-infinity-datasource/pkg/models"
@@ -122,6 +123,10 @@ func ApplyPaginationItemToQuery(query models.Query, fieldType models.PaginationP
 		query.URLOptions.Body = strings.ReplaceAll(query.URLOptions.Body, fieldNameUpdated, field.Value)
 		query.URLOptions.BodyGraphQLQuery = strings.ReplaceAll(query.URLOptions.BodyGraphQLQuery, fieldNameUpdated, fieldValue)
 		query.URLOptions.BodyGraphQLVariables = strings.ReplaceAll(query.URLOptions.BodyGraphQLVariables, fieldNameUpdated, fieldValue)
+		// Each page starts from the same query template.
+		query.URLOptions.Headers = slices.Clone(query.URLOptions.Headers)
+		query.URLOptions.Params = slices.Clone(query.URLOptions.Params)
+		query.URLOptions.BodyForm = slices.Clone(query.URLOptions.BodyForm)
 		for headerIndex, header := range query.URLOptions.Headers {
 			query.URLOptions.Headers[headerIndex].Key = strings.ReplaceAll(header.Key, fieldNameUpdated, field.Value)
 			query.URLOptions.Headers[headerIndex].Value = strings.ReplaceAll(header.Value, fieldNameUpdated, field.Value)
