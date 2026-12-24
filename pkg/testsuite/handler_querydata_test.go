@@ -13,6 +13,7 @@ import (
 
 	"crypto/md5"
 	"encoding/hex"
+	"encoding/json"
 
 	auth "github.com/abbot/go-http-auth"
 	"github.com/grafana/grafana-infinity-datasource/pkg/infinity"
@@ -1598,4 +1599,62 @@ func TestResponseEncoding(t *testing.T) {
 		resItem := res.Responses["A"]
 		experimental.CheckGoldenJSONResponse(t, "golden", strings.ReplaceAll(t.Name(), "TestResponseEncoding/", ""), &resItem, UPDATE_GOLDEN_DATA)
 	})
+}
+
+func TestCursorPaginationSendsRawCursor(t *testing.T) {
+	tests := []struct {
+		name           string
+		parser         string
+		extractionPath string
+	}{
+		{
+			name:           "jq-backend",
+			parser:         "jq-backend",
+			extractionPath: `if (.nextLink // "") != "" then (.nextLink | capture("skiptoken=(?<t>[^&]+)").t | gsub("%3D"; "=")) else "" end`,
+		},
+		{
+			name:           "backend with jsonata",
+			parser:         "backend",
+			extractionPath: `$replace($substringAfter(nextLink, 'skiptoken='), '%3D', '=')`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var tokens []string
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				token := r.URL.Query().Get("$skiptoken")
+				tokens = append(tokens, token)
+				if token == "" {
+					_, _ = fmt.Fprintf(w, `{"nextLink":"http://%s/items?$skiptoken=AQAAAA%%3D%%3D","rows":[{"id":1}]}`, r.Host)
+					return
+				}
+				_, _ = fmt.Fprint(w, `{"nextLink":"","rows":[{"id":2}]}`)
+			}))
+			defer server.Close()
+			client, err := infinity.NewClient(context.TODO(), models.InfinitySettings{URL: server.URL})
+			require.Nil(t, err)
+			query := map[string]any{
+				"type":                               "json",
+				"source":                             "url",
+				"parser":                             tt.parser,
+				"url":                                server.URL + "/items",
+				"root_selector":                      "rows",
+				"pagination_mode":                    "cursor",
+				"pagination_max_pages":               5,
+				"pagination_param_cursor_field_type": "query",
+				"pagination_param_cursor_field_name": "$skiptoken",
+				"pagination_param_cursor_extraction_path": tt.extractionPath,
+			}
+			if tt.parser == "jq-backend" {
+				query["root_selector"] = ".rows"
+			}
+			queryJSON, err := json.Marshal(query)
+			require.Nil(t, err)
+			res := queryData(t, context.Background(), backend.DataQuery{JSON: queryJSON}, *client, map[string]string{}, backend.PluginContext{})
+			require.Nil(t, res.Error)
+			require.Equal(t, []string{"", "AQAAAA=="}, tokens)
+			require.Len(t, res.Frames, 1)
+			require.Equal(t, 2, res.Frames[0].Rows())
+		})
+	}
 }
