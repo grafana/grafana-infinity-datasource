@@ -25,6 +25,8 @@ var (
 	ErrInvalidConfigAWSSecretKey   error = errors.New("invalid/empty AWS secret key")
 	ErrInvalidConfigHostNotAllowed error = errors.New("requested URL not allowed. To allow this URL, update the data source config in the Security tab, Allowed hosts section")
 	ErrQueryURLNotAllowedByBaseURL error = errors.New("query URL does not match the data source's base URL")
+	ErrPathNotAllowed              error = errors.New("requested path not allowed. To allow this path, update the data source config in the Security tab, Allowed paths section")
+	ErrHeaderValueNotAllowed       error = errors.New("header value not allowed. To allow this value, update the data source config in the Security tab, Allowed header values section")
 )
 
 var (

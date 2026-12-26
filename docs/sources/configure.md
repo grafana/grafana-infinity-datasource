@@ -226,6 +226,43 @@ You can add custom HTTP headers to all requests made by the data source.
 | **Header name**   | The name of the custom header.  |
 | **Header value**  | The value of the custom header. |
 
+#### Allowed paths
+
+In the **Security** tab you can restrict the URL paths that queries may request. If the list is empty, any path is allowed. A request whose path doesn't match an entry is rejected before it's sent.
+
+- The path is percent-decoded and must match an entry entirely. Matching is case-sensitive and ignores the query string.
+- `*` matches any characters, including `/`. For example, `/api/v1/reports/*` allows everything below `/api/v1/reports/`. Add `/api/v1/reports` as a separate entry if the path itself should also be allowed.
+- Prefix an entry with `regex:` to use a regular expression ([RE2 syntax](https://github.com/google/re2/wiki/Syntax)), for example `regex:/api/v[0-9]+/reports(/.*)?`.
+- Paths containing `.` or `..` segments, or backslashes (including percent-encoded forms), are always rejected so they can't be used to escape an allowed path.
+
+```yaml
+jsonData:
+  allowedPaths:
+    - /api/v1/reports
+    - /api/v1/reports/*
+    - regex:/api/v[0-9]+/status
+```
+
+#### Allowed header values
+
+In the **Security** tab you can restrict the values that queries and dashboards may set for specific headers, for example to allow only certain `Accept` media types. If a query sets a header that has a rule and its value matches none of the allowed values, the request is rejected before it's sent.
+
+- Header names and values are matched case-insensitively against the whole value.
+- `*` matches any characters, for example `application/*` or `application/vnd.example.*`.
+- Wrap a value in slashes, or prefix it with `regex:`, to use a regular expression ([RE2 syntax](https://github.com/google/re2/wiki/Syntax)), for example `/application\/vnd\.example\.v\d+\+json/`. The regex is anchored, so it must match the whole value, not just part of it.
+- Headers without a rule aren't checked. A rule with no values blocks that header entirely.
+- Only headers set in the query are checked. Headers that the plugin sets itself and the custom headers configured above aren't.
+
+```yaml
+jsonData:
+  allowedHeaderValues:
+    - name: Accept
+      values:
+        - application/json
+        - text/csv
+        - /application\/vnd\.example\.v\d+\+json/
+```
+
 ### Query parameters
 
 You can add query parameters that are sent with every request made by the data source. This works similarly to custom HTTP headers, but the parameters are appended to the URL as query strings.

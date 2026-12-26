@@ -51,6 +51,8 @@ export interface InfinityOptions extends DataSourceJsonData {
   proxy_username?: string;
   oauthPassThru?: boolean;
   allowedHosts?: string[];
+  allowedHeaderValues?: AllowedHeaderValues[];
+  allowedPaths?: string[];
   refData?: InfinityReferenceData[];
   customHealthCheckEnabled?: boolean;
   customHealthCheckUrl?: string;
@@ -65,6 +67,11 @@ export interface InfinityOptions extends DataSourceJsonData {
   allowDangerousHTTPMethods?: boolean;
   keepCookies?: string[];
 }
+
+export type AllowedHeaderValues = {
+  name: string;
+  values?: string[];
+};
 
 export interface InfinitySecureOptions {
   basicAuthPassword?: string;
