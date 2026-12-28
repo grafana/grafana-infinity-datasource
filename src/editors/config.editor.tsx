@@ -7,6 +7,8 @@ import { AuthEditor } from '@/editors/config/Auth';
 import { ProxyEditor } from '@/editors/config/ProxyEditor';
 import { AllowedHostsEditor } from '@/editors/config/AllowedHosts';
 import { SecurityConfigEditor } from '@/editors/config/SecurityConfigEditor';
+import { AllowedHeaderValuesEditor } from '@/editors/config/AllowedHeaderValues';
+import { AllowedPathsEditor } from '@/editors/config/AllowedPaths';
 import { GlobalQueryEditor } from '@/editors/config/GlobalQueryEditor';
 import { ProvisioningScript } from '@/editors/config/Provisioning';
 import { TLSConfigEditor } from '@/editors/config/TLSConfigEditor';
@@ -134,6 +136,12 @@ export const SecurityEditor = (props: DataSourcePluginOptionsEditorProps<Infinit
     <>
       <AllowedHostsEditor options={options} onOptionsChange={onOptionsChange} />
       <SecurityConfigEditor options={options} onOptionsChange={onOptionsChange} />
+      <Collapse isOpen={true} collapsible={true} label="Allowed paths">
+        <AllowedPathsEditor options={options} onOptionsChange={onOptionsChange} />
+      </Collapse>
+      <Collapse isOpen={true} collapsible={true} label="Allowed header values">
+        <AllowedHeaderValuesEditor options={options} onOptionsChange={onOptionsChange} />
+      </Collapse>
     </>
   );
 };
