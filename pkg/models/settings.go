@@ -31,7 +31,13 @@ const (
 const (
 	AuthOAuthTypeClientCredentials = "client_credentials"
 	AuthOAuthJWT                   = "jwt"
+	AuthOAuthLoginToken            = "login_token"
 	AuthOAuthOthers                = "others"
+)
+
+const (
+	LoginBodyFormatJSON = "json"
+	LoginBodyFormatForm = "form"
 )
 
 const (
@@ -54,6 +60,14 @@ type OAuth2Settings struct {
 	ClientSecret   string
 	PrivateKey     string
 	EndpointParams map[string]string
+
+	// Settings for the "login_token" type: a login endpoint that returns a token in a
+	// non standard format (for example a bare JSON string).
+	LoginBodyFormat        string `json:"loginBodyFormat,omitempty"`
+	LoginClientIDField     string `json:"loginClientIdField,omitempty"`
+	LoginClientSecretField string `json:"loginClientSecretField,omitempty"`
+	LoginTokenPath         string `json:"loginTokenPath,omitempty"`
+	LoginTokenTTLSeconds   int    `json:"loginTokenTtlSeconds,omitempty"`
 }
 
 type AWSAuthType string

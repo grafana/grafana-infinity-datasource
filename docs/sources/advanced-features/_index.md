@@ -39,6 +39,7 @@ This section covers advanced features for the Infinity data source, including sp
 ## Authentication
 
 - [OAuth2 token customization](https://grafana.com/docs/plugins/yesoreyeram-infinity-datasource/latest/advanced-features/oauth2-custom-tokens/) - Customize OAuth2 token headers and formats
+- [OAuth2 login endpoint](https://grafana.com/docs/plugins/yesoreyeram-infinity-datasource/latest/advanced-features/oauth2-login-endpoint/) - Authenticate with APIs whose login call returns a token in a non-standard format
 
 ## Deprecated
 

@@ -39,6 +39,10 @@ func GetHTTPClient(ctx context.Context, settings models.InfinitySettings) (*http
 	if err != nil {
 		return httpClient, errors.Join(models.ErrCreatingHTTPClient, err)
 	}
+	httpClient, err = applyOAuthLoginToken(ctx, httpClient, settings)
+	if err != nil {
+		return httpClient, errors.Join(models.ErrCreatingHTTPClient, err)
+	}
 	httpClient, err = applyAWSAuth(ctx, httpClient, settings)
 	if err != nil {
 		return httpClient, errors.Join(models.ErrCreatingHTTPClient, err)
@@ -244,7 +248,11 @@ func applySecureSocksProxyConfiguration(ctx context.Context, httpClient *http.Cl
 	if isDigestAuthConfigured(settings) {
 		// if we are using Digest, the Transport is 'digest.Transport' that wraps 'http.Transport'
 		t = t.(*digest.Transport).Transport
-	} else if isOAuthCredentialsConfigured(settings) || isOAuthJWTConfigured(settings) {
+	} else if isOAuthCredentialsConfigured(settings) || isOAuthJWTConfigured(settings) || isOAuthLoginTokenConfigured(settings) {
+		if rt, ok := t.(*reloginTransport); ok {
+			// the login token flow wraps its transport to retry once on 401
+			t = rt.base
+		}
 		if cht, ok := t.(*oauth2CustomTokenTransport); ok {
 			t = cht.Transport.(*oauth2.Transport).Base
 		} else {

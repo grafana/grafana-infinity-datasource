@@ -8,7 +8,8 @@ export interface GlobalInfinityQuery {
   query: InfinityQuery;
 }
 export type AuthType = 'none' | 'basicAuth' | 'apiKey' | 'bearerToken' | 'oauthPassThru' | 'digestAuth' | 'aws' | 'azureBlob' | 'oauth2';
-export type OAuth2Type = 'client_credentials' | 'jwt' | 'others';
+export type OAuth2Type = 'client_credentials' | 'jwt' | 'login_token' | 'others';
+export type LoginBodyFormat = 'json' | 'form';
 export type APIKeyType = 'header' | 'query';
 export type OAuth2Props = {
   oauth2_type?: OAuth2Type;
@@ -21,6 +22,11 @@ export type OAuth2Props = {
   authStyle?: number;
   authHeader?: string;
   tokenTemplate?: string;
+  loginBodyFormat?: LoginBodyFormat;
+  loginClientIdField?: string;
+  loginClientSecretField?: string;
+  loginTokenPath?: string;
+  loginTokenTtlSeconds?: number;
 };
 export type AWSAuthType = 'keys' | 'default';
 export type AWSAuthProps = {

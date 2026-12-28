@@ -222,7 +222,7 @@
                 "authHeader": {
                   "description": "Once the token retrieved, the same will be sent to subsequent request's header with the key \"Authorization\". If the API require different key, provide the key here. Defaults to Authorization",
                   "type": "string",
-                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt')"
+                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt' || jsonData_oauth2Type == 'login_token')"
                 },
                 "authStyle": {
                   "type": "number",
@@ -236,14 +236,44 @@
                 },
                 "client_id": {
                   "type": "string",
-                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 jsonData_oauth2Type == 'client_credentials'",
-                  "x-dsconfig-required-when": "jsonData_authMethod == 'oauth2' \u0026\u0026 jsonData_oauth2Type == 'client_credentials'"
+                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'login_token')",
+                  "x-dsconfig-required-when": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'login_token')"
                 },
                 "email": {
                   "description": "Email is the OAuth client identifier used when communicating with the configured OAuth provider.",
                   "type": "string",
                   "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 jsonData_oauth2Type == 'jwt'",
                   "x-dsconfig-required-when": "jsonData_authMethod == 'oauth2' \u0026\u0026 jsonData_oauth2Type == 'jwt'"
+                },
+                "loginBodyFormat": {
+                  "description": "How the client id and client secret are sent to the login endpoint. JSON suits most APIs that use a custom login call; form sends application/x-www-form-urlencoded.",
+                  "type": "string",
+                  "default": "json",
+                  "enum": [
+                    "json",
+                    "form"
+                  ],
+                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 jsonData_oauth2Type == 'login_token'"
+                },
+                "loginClientIdField": {
+                  "description": "Name of the field that carries the client id in the login request. Defaults to client_id.",
+                  "type": "string",
+                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 jsonData_oauth2Type == 'login_token'"
+                },
+                "loginClientSecretField": {
+                  "description": "Name of the field that carries the client secret in the login request. Defaults to client_secret.",
+                  "type": "string",
+                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 jsonData_oauth2Type == 'login_token'"
+                },
+                "loginTokenPath": {
+                  "description": "Where to find the token in the login response, as a dot separated path such as data.token or items.0.token. Leave empty when the response is the token itself (a JSON string or plain text) or a standard object with an access_token field.",
+                  "type": "string",
+                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 jsonData_oauth2Type == 'login_token'"
+                },
+                "loginTokenTtlSeconds": {
+                  "description": "How long to reuse the token before logging in again. Used when the login response has no expires_in. Defaults to 3600. A request that gets a 401 also triggers one new login.",
+                  "type": "number",
+                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 jsonData_oauth2Type == 'login_token'"
                 },
                 "oauth2_type": {
                   "description": "This refers to OAuth2 grant type",
@@ -252,6 +282,7 @@
                   "enum": [
                     "client_credentials",
                     "jwt",
+                    "login_token",
                     "others"
                   ],
                   "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2'"
@@ -277,12 +308,12 @@
                 "tokenTemplate": {
                   "description": "Token Template allows you to customize the token value using the template. This will be Authorization header value. String ${__oauth2.access_token} will be replaced with actual access token",
                   "type": "string",
-                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt')"
+                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt' || jsonData_oauth2Type == 'login_token')"
                 },
                 "token_url": {
                   "type": "string",
-                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt')",
-                  "x-dsconfig-required-when": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt')"
+                  "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt' || jsonData_oauth2Type == 'login_token')",
+                  "x-dsconfig-required-when": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'jwt' || jsonData_oauth2Type == 'login_token')"
                 }
               }
             },
@@ -303,7 +334,7 @@
                   }
                 }
               },
-              "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials')"
+              "x-dsconfig-depends-on": "jsonData_authMethod == 'oauth2' \u0026\u0026 (jsonData_oauth2Type == 'client_credentials' || jsonData_oauth2Type == 'login_token')"
             },
             "oauth2TokenHeaders": {
               "description": "OAuth2 token request headers",
