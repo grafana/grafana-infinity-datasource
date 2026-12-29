@@ -114,7 +114,7 @@ func ApplyPaginationItemToQuery(query models.Query, fieldType models.PaginationP
 	field := models.URLOptionKeyValuePair{Key: fieldName, Value: fieldValue}
 	switch fieldType {
 	case models.PaginationParamTypeHeader:
-		query.URLOptions.Headers = append(query.URLOptions.Headers, field)
+		query.URLOptions.Headers = append(slices.Clip(query.URLOptions.Headers), field)
 	case models.PaginationParamTypeBodyData:
 		query.URLOptions.BodyForm = append(slices.Clip(query.URLOptions.BodyForm), field)
 	case models.PaginationParamTypeReplace:
@@ -138,7 +138,7 @@ func ApplyPaginationItemToQuery(query models.Query, fieldType models.PaginationP
 	case models.PaginationParamTypeQuery:
 		fallthrough // It should go to default
 	default:
-		query.URLOptions.Params = append(query.URLOptions.Params, field)
+		query.URLOptions.Params = append(slices.Clip(query.URLOptions.Params), field)
 	}
 	return query
 }
